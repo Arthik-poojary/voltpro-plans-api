@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoltPro — Plan Management</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f13;
+      --surface: #1a1a24;
+      --surface2: #22222f;
+      --border: #2e2e40;
+      --accent: #7c6af7;
+      --accent-hover: #9585ff;
+      --danger: #f04747;
+      --success: #43b581;
+      --text: #e8e8f0;
+      --muted: #8888aa;
+      --radius: 10px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── Header ─────────────────────────────────────── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 { font-size: 1.4rem; font-weight: 700; }
+    header span { color: var(--accent); }
+    .badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-weight: 600;
+      letter-spacing: .5px;
+    }
+
+    /* ── Layout ─────────────────────────────────────── */
+    .layout {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      height: calc(100vh - 57px);
+    }
+
+    /* ── Sidebar ─────────────────────────────────────── */
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .sidebar h2 { font-size: .85rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+
+    label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 5px; margin-top: 12px; }
+
+    input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: .9rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+    input:focus { border-color: var(--accent); }
+    input::placeholder { color: var(--muted); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border: none;
+      border-radius: var(--radius);
+      font-size: .9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s;
+      width: 100%;
+      margin-top: 14px;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-danger  { background: var(--danger); color: #fff; }
+    .btn-danger:hover  { filter: brightness(1.15); }
+    .btn-outline { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+    .btn-outline:hover { background: var(--accent); color: #fff; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* ── Main ─────────────────────────────────────── */
+    .main {
+      padding: 28px 32px;
+      overflow-y: auto;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .toolbar input { max-width: 320px; }
+    .toolbar .count { color: var(--muted); font-size: .85rem; margin-left: auto; }
+
+    /* ── Cards ─────────────────────────────────────── */
+    .plans-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .plan-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      transition: border-color .2s, transform .15s;
+      position: relative;
+    }
+    .plan-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+    .plan-card .plan-name { font-size: 1.05rem; font-weight: 700; margin-bottom: 10px; }
+
+    .plan-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+    .meta-item { background: var(--surface2); border-radius: 7px; padding: 8px 10px; }
+    .meta-item .label { font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+    .meta-item .value { font-size: 1rem; font-weight: 700; margin-top: 2px; }
+    .meta-item.price .value { color: var(--accent); }
+    .meta-item.data .value  { color: var(--success); }
+
+    .plan-footer {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .plan-footer .btn { margin-top: 0; padding: 7px 14px; font-size: .8rem; }
+
+    .plan-id { font-size: .65rem; color: var(--muted); margin-top: 6px; word-break: break-all; }
+
+    /* ── Toast ─────────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--success);
+      padding: 12px 18px;
+      border-radius: var(--radius);
+      font-size: .88rem;
+      max-width: 300px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all .3s;
+      pointer-events: none;
+      z-index: 999;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.error { border-left-color: var(--danger); }
+
+    /* ── Empty state ─────────────────────────────────────── */
+    .empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+    }
+    .empty svg { opacity: .3; margin-bottom: 12px; }
+
+    /* ── Loading ─────────────────────────────────────── */
+    .spinner {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .section-divider {
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+    }
+
+    @media (max-width: 768px) {
+      .layout { grid-template-columns: 1fr; height: auto; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+      .main { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Volt<span>Pro</span></h1>
+  <div class="badge">Plan Manager</div>
+</header>
+
+<div class="layout">
+
+  <!-- ── Sidebar: Create / Edit form ── -->
+  <aside class="sidebar">
+    <div>
+      <h2 id="form-title">Add New Plan</h2>
+
+      <label for="f-name">Plan Name</label>
+      <input id="f-name" type="text" placeholder="e.g. UAE 5GB Plan" />
+
+      <div class="form-row">
+        <div>
+          <label for="f-price">Price (₹)</label>
+          <input id="f-price" type="number" placeholder="999" min="0" />
+        </div>
+        <div>
+          <label for="f-validity">Validity (days)</label>
+          <input id="f-validity" type="number" placeholder="7" min="1" />
+        </div>
+      </div>
+
+      <label for="f-data">Data Allowance</label>
+      <input id="f-data" type="text" placeholder="5GB / Unlimited" />
+
+      <button class="btn btn-primary" id="submit-btn" onclick="submitForm()">
+        ＋ Add Plan
+      </button>
+
+      <!-- shown only when editing -->
+      <button class="btn btn-outline" id="cancel-btn" style="display:none" onclick="cancelEdit()">
+        Cancel Edit
+      </button>
+    </div>
+  </aside>
+
+  <!-- ── Main: Plans list ── -->
+  <main class="main">
+    <div class="toolbar">
+      <input id="search-input" type="text" placeholder="🔍  Search plans by name…"
+             oninput="debounceSearch(this.value)" />
+      <span class="count" id="plan-count"></span>
+    </div>
+
+    <div class="plans-grid" id="plans-grid">
+      <div class="empty">
+        <div class="spinner"></div>
+        <p style="margin-top:12px">Loading plans…</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Toast notification -->
+<div id="toast"></div>
+
+<script>
+  // ── State ────────────────────────────────────────────────
+  let editingId = null;          // null = create mode, string = edit mode
+  let searchTimer = null;
+
+  // ── Helpers ──────────────────────────────────────────────
+  const $ = id => document.getElementById(id);
+
+  function showToast(msg, isError = false) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.className = "show" + (isError ? " error" : "");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => (t.className = ""), 3000);
+  }
+
+  function clearForm() {
+    ["f-name","f-price","f-validity","f-data"].forEach(id => $(id).value = "");
+  }
+
+  function debounceSearch(val) {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => loadPlans(val), 300);
+  }
+
+  // ── Format date ──────────────────────────────────────────
+  function fmtDate(iso) {
+    return new Date(iso).toLocaleDateString("en-IN", {
+      day: "2-digit", month: "short", year: "numeric"
+    });
+  }
+
+  // ── API base ─────────────────────────────────────────────
+  // When served from the same Express server, we can use a relative URL.
+  const API = "/plans";
+
+  // ── Load all plans (with optional search) ────────────────
+  async function loadPlans(search = "") {
+    const url = search ? `${API}?search=${encodeURIComponent(search)}` : API;
+    try {
+      const res = await fetch(url);
+      const json = await res.json();
+      renderPlans(json.data || []);
+    } catch {
+      $("plans-grid").innerHTML = `<div class="empty"><p>⚠️  Could not load plans. Is the server running?</p></div>`;
+    }
+  }
+
+  // ── Render plan cards ────────────────────────────────────
+  function renderPlans(plans) {
+    $("plan-count").textContent = `${plans.length} plan${plans.length !== 1 ? "s" : ""}`;
+
+    if (!plans.length) {
+      $("plans-grid").innerHTML = `
+        <div class="empty">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="3" y="3" width="18" height="18" rx="3"/><line x1="9" y1="9" x2="15" y2="15"/>
+            <line x1="15" y1="9" x2="9" y2="15"/>
+          </svg>
+          <p>No plans found</p>
+        </div>`;
+      return;
+    }
+
+    $("plans-grid").innerHTML = plans.map(p => `
+      <div class="plan-card">
+        <div class="plan-name">${escHtml(p.name)}</div>
+
+        <div class="plan-meta">
+          <div class="meta-item price">
+            <div class="label">Price</div>
+            <div class="value">₹${p.price}</div>
+          </div>
+          <div class="meta-item data">
+            <div class="label">Data</div>
+            <div class="value">${escHtml(p.data)}</div>
+          </div>
+          <div class="meta-item">
+            <div class="label">Validity</div>
+            <div class="value">${p.validity}d</div>
+          </div>
+          <div class="meta-item">
+            <div class="label">Created</div>
+            <div class="value" style="font-size:.78rem">${fmtDate(p.createdAt)}</div>
+          </div>
+        </div>
+
+        <div class="plan-footer">
+          <button class="btn btn-outline" onclick="startEdit('${p._id}', '${escAttr(p.name)}', ${p.price}, ${p.validity}, '${escAttr(p.data)}')">
+            ✏️ Edit
+          </button>
+          <button class="btn btn-danger" onclick="deletePlan('${p._id}', '${escAttr(p.name)}')">
+            🗑 Delete
+          </button>
+        </div>
+
+        <div class="plan-id">ID: ${p._id}</div>
+      </div>
+    `).join("");
+  }
+
+  // ── Create or Update plan ─────────────────────────────────
+  async function submitForm() {
+    const name     = $("f-name").value.trim();
+    const price    = Number($("f-price").value);
+    const validity = Number($("f-validity").value);
+    const data     = $("f-data").value.trim();
+
+    if (!name || !price || !validity || !data) {
+      showToast("Please fill in all fields", true);
+      return;
+    }
+
+    const btn = $("submit-btn");
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Saving…';
+
+    const body = JSON.stringify({ name, price, validity, data });
+
+    try {
+      let res;
+      if (editingId) {
+        // UPDATE
+        res = await fetch(`${API}/${editingId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body
+        });
+      } else {
+        // CREATE
+        res = await fetch(API, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body
+        });
+      }
+
+      const json = await res.json();
+
+      if (!res.ok) throw new Error(json.error || "Something went wrong");
+
+      showToast(editingId ? "Plan updated ✔" : "Plan created ✔");
+      cancelEdit();
+      loadPlans($("search-input").value);
+
+    } catch (err) {
+      showToast(err.message, true);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ── Delete plan ───────────────────────────────────────────
+  async function deletePlan(id, name) {
+    if (!confirm(`Delete plan "${name}"? This cannot be undone.`)) return;
+
+    try {
+      const res = await fetch(`${API}/${id}`, { method: "DELETE" });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error);
+      showToast("Plan deleted");
+      loadPlans($("search-input").value);
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  }
+
+  // ── Edit mode ─────────────────────────────────────────────
+  function startEdit(id, name, price, validity, data) {
+    editingId = id;
+    $("f-name").value     = name;
+    $("f-price").value    = price;
+    $("f-validity").value = validity;
+    $("f-data").value     = data;
+    $("form-title").textContent = "Edit Plan";
+    $("submit-btn").textContent = "💾  Save Changes";
+    $("cancel-btn").style.display = "";
+    $("f-name").focus();
+    // Scroll sidebar to top on mobile
+    document.querySelector(".sidebar").scrollTo(0, 0);
+  }
+
+  function cancelEdit() {
+    editingId = null;
+    clearForm();
+    $("form-title").textContent = "Add New Plan";
+    $("submit-btn").innerHTML = "＋ Add Plan";
+    $("cancel-btn").style.display = "none";
+  }
+
+  // ── XSS protection helpers ───────────────────────────────
+  function escHtml(str) {
+    return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+  function escAttr(str) {
+    return String(str).replace(/'/g,"\\'").replace(/"/g,"&quot;");
+  }
+
+  // ── Init ──────────────────────────────────────────────────
+  loadPlans();
+</script>
+</body>
+</html>
